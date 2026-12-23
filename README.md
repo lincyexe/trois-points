@@ -1,6 +1,8 @@
 # La révolution du 3 points
 
-30 saisons et 5,9 millions de tirs NBA (1996-97 → 2025-26) sur un demi-terrain en 3D. Chaque colonne est un endroit du parquet : plus on y tire, plus elle monte. L'orange marque les tirs à 3 points, qui passent de 16 % des tirs en 1997-98 à 41,5 % en 2025-26.
+30 saisons et 5,9 millions de tirs NBA (1996-97 → 2025-26) sur un demi-terrain en 3D. Une histoire guidée, une idée par écran : les tirs à 3 points passent de 16 % des tirs en 1997-98 à 41,5 % en 2025-26, la mi-distance tombe de 37 % à 10 %, et près du panier presque rien ne change. La raison tient en deux chiffres : en 2025-26, 100 tirs à mi-distance rapportent 83 points, 100 tirs à 3 points en rapportent 108.
+
+Chaque colonne est un endroit du parquet : plus on y tire, plus elle monte. Gris : près du panier. Noir ou blanc : mi-distance. Orange : 3 points.
 
 *30 seasons and 5.9 million NBA shots on a 3D half court. Each column is a spot on the floor: the more shots, the taller it gets. Orange marks three-pointers.*
 
@@ -21,7 +23,7 @@ uv run pipeline/check.py   # vérifie les totaux et les compare aux chiffres con
 
 ## Comment c'est fait
 
-- `pipeline/` : Python et pandas. Les tirs sont regroupés dans 840 cases hexagonales.
+- `pipeline/` : Python et pandas. Les tirs sont regroupés dans 368 cases hexagonales.
 - `web/` : page statique, sans build ni bibliothèque. Le terrain est écrit à la main en WebGL2 (`web/js/court/`), avec une version 2D de secours.
 - `docs/CONTRACT.md` : format des données et découpage du code.
 

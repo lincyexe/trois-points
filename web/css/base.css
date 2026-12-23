@@ -1,4 +1,4 @@
-/* Trois points — base styles (Swiss minimal, zero inline styles, reduced-motion aware). */
+/* Trois points V2 — base layer (Geist typography, strict grid, zero inline styles). */
 *, *::before, *::after { box-sizing: border-box; }
 html, body, h1, h2, h3, p, figure, dl, dd, dt, ul, ol { margin: 0; }
 ul, ol { list-style: none; padding: 0; }
@@ -36,7 +36,7 @@ body {
 :focus-visible {
   outline: 2px solid var(--fg);
   outline-offset: 3px;
-  border-radius: 4px;
+  border-radius: 3px;
 }
 
 .sr-only {
@@ -57,7 +57,6 @@ body {
   top: 10px;
   z-index: 200;
   padding: 10px 16px;
-  border-radius: var(--r-pill);
   background: var(--fg);
   color: var(--bg);
   font-size: var(--fs-small);
@@ -80,29 +79,20 @@ body {
   padding-inline: var(--gutter);
 }
 
-.mono {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.tnum {
-  font-variant-numeric: tabular-nums;
-}
-
+.tnum { font-variant-numeric: tabular-nums; }
 .muted { color: var(--fg-2); }
 .subtle { color: var(--fg-3); }
 
-/* Drawn-underline link from portfolio family */
 .link-line {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding-bottom: 1px;
+  padding-bottom: 2px;
   background-image: linear-gradient(currentColor, currentColor);
   background-size: 100% 1px;
   background-position: 0 100%;
   background-repeat: no-repeat;
-  transition: background-size var(--dur-2) var(--ease-out), color var(--dur-1) var(--ease-out);
+  transition: background-size var(--dur-2) var(--ease-out), opacity var(--dur-1) var(--ease-out);
 }
 .link-line:hover {
   background-size: 0% 1px;

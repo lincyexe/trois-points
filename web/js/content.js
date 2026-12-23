@@ -1,15 +1,15 @@
-// All French and English strings in one module. Plain sentences, no em dashes, no invented facts.
-import { fmtPct, fmtInt, fmtDist, getLang } from './i18n.js';
+// V2 bilingual copy (FR first, EN second). Plain sentences, zero em dashes, zero invented facts.
+import { getLang, fmtPct, fmtInt, tr } from './i18n.js';
 
 export const COPY = {
   meta: {
     title: {
       fr: 'La révolution du 3 points · lincy',
-      en: 'The three-point revolution · lincy',
+      en: 'The 3-point revolution · lincy',
     },
     description: {
-      fr: 'Trente saisons de tirs NBA sur un demi-terrain en 3D : comment le tir à 3 points a pris le dessus.',
-      en: 'Thirty seasons of NBA shots on a 3D half court: how the three-pointer took over.',
+      fr: 'Trente saisons de tirs NBA sur un demi-terrain : comment le tir à 3 points a remplacé la mi-distance.',
+      en: 'Thirty seasons of NBA shots on a half court: how the three-pointer replaced the mid-range shot.',
     },
   },
   skip: {
@@ -50,22 +50,77 @@ export const COPY = {
       en: 'Light',
     },
   },
-  stage: {
+  groups: {
+    close: { fr: 'Près du panier', en: 'Near the basket' },
+    mid: { fr: 'Mi-distance', en: 'Mid-range' },
+    three: { fr: '3 points', en: '3 points' },
+  },
+  story: {
+    canvasLabel: {
+      fr: 'Demi-terrain NBA illustrant l’évolution des tirs de 1997-98 à 2025-26',
+      en: 'NBA half court showing how shot selection changed from 1997-98 to 2025-26',
+    },
+    barCaption: { fr: 'Sur 100 tirs tentés', en: 'Out of 100 shots' },
+    open: {
+      hint: { fr: 'Faites défiler', en: 'Scroll down' },
+      title: {
+        fr: 'La révolution du 3 points',
+        en: 'The 3-point revolution',
+      },
+      body: {
+        fr: 'En 1998, un tir sur six était un tir à 3 points. Aujourd’hui, c’est quatre sur dix.',
+        en: 'In 1998, one shot in six was a three-pointer. Today, it’s four in ten.',
+      },
+    },
+    rule: {
+      title: {
+        fr: 'Une ligne, deux valeurs',
+        en: 'One line, two values',
+      },
+      body: {
+        fr: 'Un panier marqué derrière cette ligne vaut 3 points. Devant la ligne, il en vaut 2.',
+        en: 'A basket scored from behind this line is worth 3 points. From inside it, 2.',
+      },
+      labelHoop: {
+        fr: 'Le panier',
+        en: 'The hoop',
+      },
+      labelArc: {
+        fr: 'Ligne des 3 points · 7,24 m',
+        en: '3-point line · 23.75 ft',
+      },
+    },
+    baseline: {
+      title: {
+        fr: 'En 1997-98, on tire de partout',
+        en: 'In 1997-98, shots come from everywhere',
+      },
+      body: {
+        fr: 'Plus une colonne est haute, plus les joueurs tirent de cet endroit. Entre le panier et la ligne, la mi-distance est encore très utilisée.',
+        en: 'The taller the column, the more shots come from that spot. The mid-range, between the basket and the line, is still very popular.',
+      },
+    },
+    shift: {
+      body: {
+        fr: 'Saison après saison, la mi-distance se vide et les tirs passent derrière la ligne. Près du panier, presque rien ne change.',
+        en: 'Season after season, the mid-range empties out and shots move behind the line. Near the basket, almost nothing changes.',
+      },
+    },
+    why: {
+      title: {
+        fr: 'Parce que ça rapporte plus',
+        en: 'Because it pays more',
+      },
+      unit: {
+        fr: 'points pour 100 tirs',
+        en: 'points per 100 shots',
+      },
+    },
+  },
+  explore: {
     title: {
-      fr: 'La révolution du 3 points',
-      en: 'The three-point revolution',
-    },
-    subtitle: {
-      fr: 'Trente saisons de tirs NBA sur un demi-terrain. La hauteur montre où les joueurs tirent, l\u2019orange indique les tirs à 3 points.',
-      en: 'Thirty seasons of NBA shots on a half court. Column height shows where shots are taken; orange marks three-pointers.',
-    },
-    shareUnit: {
-      fr: 'des tirs à 3 points',
-      en: 'of all shots from three',
-    },
-    shortLineBadge: {
-      fr: 'ligne rapprochée à 6,71 m',
-      en: 'shorter 22 ft line',
+      fr: 'Explorez les 30 saisons',
+      en: 'Explore all 30 seasons',
     },
     play: {
       fr: 'Lire les 30 saisons',
@@ -75,25 +130,23 @@ export const COPY = {
       fr: 'Mettre en pause',
       en: 'Pause playback',
     },
-    sliderLabel: {
-      fr: 'Choisir une saison NBA',
-      en: 'Select an NBA season',
-    },
     viewGroup: {
       fr: 'Angle de vue du terrain',
       en: 'Court camera view',
     },
-    viewHero: {
-      fr: '3D',
-      en: '3D',
-    },
-    viewTop: {
-      fr: 'Dessus',
-      en: 'Top',
+    viewHero: { fr: '3D', en: '3D' },
+    viewTop: { fr: 'Dessus', en: 'Top' },
+    sliderLabel: {
+      fr: 'Choisir une saison NBA sur le graphique',
+      en: 'Select an NBA season on the chart',
     },
     canvasLabel: {
-      fr: 'Demi-terrain NBA montrant la répartition des tirs pour la saison sélectionnée',
-      en: 'NBA half court showing shot distribution for the selected season',
+      fr: 'Demi-terrain NBA interactif pour la saison sélectionnée',
+      en: 'Interactive NBA half court for the selected season',
+    },
+    shortLineNote: {
+      fr: '1996-97 : ligne raccourcie à 6,71 m',
+      en: '1996-97: shorter 22 ft line',
     },
     fallback2d: {
       fr: 'Vue de dessus (WebGL indisponible)',
@@ -104,43 +157,20 @@ export const COPY = {
       en: 'Loading shot data…',
     },
     error: {
-      fr: 'Impossible de charger les données des saisons.',
-      en: 'Could not load season data.',
+      fr: 'Impossible de charger les données.',
+      en: 'Could not load shot data.',
     },
     tooltip: {
-      distance: { fr: 'Distance', en: 'Distance' },
       atRim: { fr: 'Au panier', en: 'At the rim' },
       attempts: { fr: 'Tirs', en: 'Attempts' },
-      share: { fr: 'Part de la saison', en: 'Season share' },
+      share: { fr: 'Part des tirs', en: 'Share of shots' },
       fg: { fr: 'Réussite', en: 'Made' },
-      threeTag: { fr: '3 points', en: '3-pointer' },
-      twoTag: { fr: '2 points', en: '2-pointer' },
-    },
-  },
-  zones: {
-    title: {
-      fr: 'Où sont passés les tirs',
-      en: 'Where the shots went',
-    },
-    chartLabel: {
-      fr: 'Part des tirs NBA par zone sur trente saisons. Utilisez les flèches gauche et droite pour parcourir les saisons.',
-      en: 'Share of NBA shots by court zone over thirty seasons. Use left and right arrow keys to inspect seasons.',
-    },
-    series: {
-      three: { fr: '3 points', en: '3 points' },
-      mid: { fr: 'Mi-distance', en: 'Mid-range' },
-      rim: { fr: 'Au cercle', en: 'At the rim' },
-      paint: { fr: 'Raquette', en: 'Short paint' },
     },
   },
   duel: {
     title: {
-      fr: 'Duel',
-      en: 'Head to head',
-    },
-    subtitle: {
-      fr: 'Deux joueurs affichés sur le même demi-terrain et la même échelle. Les données débutent en 1996-97.',
-      en: 'Two players shown on the same half court and the same scale. Data begins in 1996-97.',
+      fr: 'Comparer deux joueurs',
+      en: 'Compare two players',
     },
     selectLeft: {
       fr: 'Choisir le premier joueur',
@@ -155,14 +185,16 @@ export const COPY = {
       en: 'Seasons covered',
     },
     missingEarlier: {
-      fr: 'Les données commencent en 1996-97 : les saisons précédentes ne figurent pas dans ce jeu.',
-      en: 'Data begins in 1996-97, so earlier seasons are missing from this dataset.',
+      fr: 'Les données débutent en 1996-97 : ses saisons précédentes sont absentes.',
+      en: 'Data starts in 1996-97, so earlier seasons are missing.',
     },
-    stats: {
-      pct3: { fr: 'Part de 3 points', en: 'Three-point share' },
-      avgDist: { fr: 'Distance moyenne', en: 'Average distance' },
-      fg: { fr: 'Réussite aux tirs', en: 'Field goal rate' },
-      shots: { fr: 'Tirs tentés', en: 'Shots attempted' },
+    avgDist: {
+      fr: 'Distance moyenne',
+      en: 'Average distance',
+    },
+    shots: {
+      fr: 'Tirs tentés',
+      en: 'Shots attempted',
     },
     canvasLabel: {
       fr: 'Carte des tirs de',
@@ -174,25 +206,37 @@ export const COPY = {
       fr: 'Méthode',
       en: 'Method',
     },
-    sourceLabel: { fr: 'Source', en: 'Source' },
+    columnsLabel: {
+      fr: 'Lecture des colonnes',
+      en: 'Reading the columns',
+    },
+    columnsText: {
+      fr: 'La hauteur de chaque colonne suit la racine carrée de sa part de tirs, sur une échelle fixe pour toutes les saisons et tous les joueurs. Les endroits sous 0,1 % des tirs ne sont pas dessinés. En vue de dessus, c’est la taille de l’hexagone qui augmente avec la part de tirs. Chaque colonne prend la couleur du type de tir le plus fréquent à cet endroit : près du panier (dans la raquette), à mi-distance (tout autre tir à 2 points) ou à 3 points.',
+      en: 'Each column’s height follows the square root of its share of shots, on one fixed scale for every season and player. Spots under 0.1% of shots are not drawn. In top view, the hexagon’s size grows with the share instead. Each column takes the colour of the most common shot type there: near the basket (the painted area), mid-range (every other two-pointer), or three-pointer.',
+    },
+    rimLabel: {
+      fr: 'Près du panier avant 2010',
+      en: 'Near the basket before 2010',
+    },
+    rimText: {
+      fr: 'Les colonnes à moins de 1,2 m du panier se partagent leurs tirs à égalité, car avant 2010 la NBA les enregistrait presque tous sur un seul point. Cela rend aussi les distances moyennes légèrement plus basses avant 2010.',
+      en: 'Columns within 4 ft of the hoop share their shots equally, because before 2010 the NBA logged nearly all of them at one single point. This also makes average distances slightly low before 2010.',
+    },
+    seasonsLabel: {
+      fr: 'Particularités des saisons',
+      en: 'Season notes',
+    },
+    seasonsText: {
+      fr: 'En 1996-97, la ligne des 3 points était rapprochée à 6,71 m partout (contre 7,24 m dans l’arc ensuite). Les saisons raccourcies par les lockouts ou le Covid comptent moins de matchs, d’où l’usage de parts plutôt que de totaux. Depuis 2025-26, les tirs manqués en fin de quart-temps ne sont plus comptés dans les tirs des joueurs.',
+      en: 'In 1996-97, the three-point line was shortened to 22 ft everywhere (instead of 23.75 ft around the arc). Seasons shortened by lockouts or Covid have fewer games, so the page compares shares rather than totals. From 2025-26, missed end-of-quarter heaves no longer count as player shots.',
+    },
+    sourceLabel: {
+      fr: 'Source et projet',
+      en: 'Source and project',
+    },
     sourceText: {
-      fr: 'Jeu de données shufinskiy/nba_data, issu des coordonnées de tirs de NBA.com. Saisons régulières uniquement, depuis 1996-97. Les saisons raccourcies par les lockouts ou le Covid comptent moins de matchs, d\u2019où la comparaison en parts plutôt qu\u2019en totaux.',
-      en: 'shufinskiy/nba_data dataset, built from NBA.com shot coordinates. Regular season games only, starting in 1996-97. Seasons shortened by lockouts or Covid have fewer games, which is why the page compares shares rather than totals.',
-    },
-    scaleLabel: { fr: 'Échelle et panier', en: 'Scale and rim' },
-    scaleText: {
-      fr: 'La hauteur de chaque colonne suit la racine carrée de sa part de tirs, sur une échelle fixe pour toutes les saisons et tous les joueurs. Les zones peu utilisées ont aussi des colonnes plus fines : en vue de dessus, l\u2019hexagone grandit avec la part de tirs et atteint sa taille maximale à 0,3 %. Les colonnes à moins de 1,2 m du panier se partagent leurs tirs à égalité, car avant 2010 la NBA les enregistrait presque tous sur un seul point. Les distances moyennes de ces années-là sont donc un peu sous-estimées.',
-      en: 'Each column\u2019s height follows the square root of its share of shots, on one fixed scale across every season and player. Rarely used spots also get thinner columns: in the top view, the hexagon grows with the share of shots and reaches full size at 0.3%. Columns within 4 ft of the hoop share their shots equally, because before 2010 the NBA logged nearly all of them at one single point. Average distances from those years are therefore slightly too low.',
-    },
-    shortLineLabel: { fr: 'Règles de mesure', en: 'Rule changes' },
-    shortLineText: {
-      fr: 'En 1996-97, la ligne des 3 points était rapprochée à 6,71 m partout (contre 7,24 m dans l\u2019arc ensuite), ce qui explique sa barre plus haute que 1997-98. Depuis 2025-26, les tirs désespérés manqués en fin de quart-temps ne sont plus comptés dans les tirs des joueurs.',
-      en: 'In 1996-97, the three-point line was shortened to 22 ft everywhere (instead of 23.75 ft around the arc), which is why that bar sits higher than 1997-98. From 2025-26 on, missed end-of-quarter heaves no longer count as player shots.',
-    },
-    creditLabel: { fr: 'Projet', en: 'Project' },
-    creditText: {
-      fr: 'Projet étudiant indépendant sans lien avec la NBA, conçu et dirigé par Lincy avec des agents IA (Claude et Gemini).',
-      en: 'Independent student project with no affiliation with the NBA, directed by Lincy with AI agents (Claude and Gemini).',
+      fr: 'Données shufinskiy/nba_data issues de NBA.com, saisons régulières uniquement depuis 1996-97. Projet étudiant indépendant sans lien avec la NBA, réalisé avec des agents IA (Claude et Gemini) dirigés par Lincy.',
+      en: 'shufinskiy/nba_data shot coordinates from NBA.com, regular season only since 1996-97. Independent student project with no link to the NBA, built with AI agents (Claude and Gemini) directed by Lincy.',
     },
     backPortfolio: {
       fr: 'Retour au portfolio',
@@ -205,48 +249,31 @@ export const COPY = {
   },
 };
 
-export function formatSliderValueText(season) {
-  if (!season) return '';
-  const pct = fmtPct(season.pct3, 1);
-  if (getLang() === 'fr') {
-    return `${season.id}, ${pct} de tirs à 3 points`;
-  }
-  return `${season.id}, ${pct} three-point share`;
+export function computeWhyStats(season) {
+  const mid = season?.groups?.mid;
+  const three = season?.groups?.three;
+  const midPts = mid && mid.a > 0 ? Math.round((mid.m / mid.a) * 200) : 0;
+  const threePts = three && three.a > 0 ? Math.round((three.m / three.a) * 300) : 0;
+  return { midPts, threePts };
 }
 
-export function formatSeasonMeta(season) {
+export function buildWhyBody(season) {
   if (!season) return '';
-  const shots = fmtInt(season.shots);
-  const dist = fmtDist(season.avgDist, 1);
+  const { midPts, threePts } = computeWhyStats(season);
   if (getLang() === 'fr') {
-    return `${shots} tirs · distance moyenne ${dist}`;
+    return `En ${season.id}, cent tirs à mi-distance rapportent ${fmtInt(midPts)} points. Cent tirs à 3 points en rapportent ${fmtInt(threePts)}.`;
   }
-  return `${shots} shots · average distance ${dist}`;
+  return `In ${season.id}, a hundred mid-range shots yield ${fmtInt(midPts)} points. A hundred three-pointers yield ${fmtInt(threePts)}.`;
 }
 
-export function buildZonesSummary(seasons) {
-  if (!seasons || seasons.length < 2) return '';
-  const base = seasons.find((s) => !s.shortLine) || seasons[0];
-  const last = seasons[seasons.length - 1];
-
-  const share = (s, key) => {
-    if (!s.shots) return 0;
-    if (s.groups && typeof s.groups[key] === 'number') {
-      return s.groups[key] / s.shots;
-    }
-    if (key === 'three') return s.pct3;
-    return (s.zones?.[key]?.a || 0) / s.shots;
-  };
-
-  const threeFrom = fmtPct(share(base, 'three'), 1);
-  const threeTo = fmtPct(share(last, 'three'), 1);
-  const midFrom = fmtPct(share(base, 'mid'), 1);
-  const midTo = fmtPct(share(last, 'mid'), 1);
-  const closeLast = fmtPct(share(last, 'rim') + share(last, 'paint'), 1);
-  const closeBase = fmtPct(share(base, 'rim') + share(base, 'paint'), 1);
-
-  if (getLang() === 'fr') {
-    return `Entre ${base.id} et ${last.id}, la part des tirs à 3 points est passée de ${threeFrom} à ${threeTo}. Sur la même période, les tirs à mi-distance (entre la raquette et la ligne des 3 points) ont reculé de ${midFrom} à ${midTo}. Les tirs près du panier (au cercle et dans la raquette) représentent toujours ${closeLast} du jeu, contre ${closeBase} en ${base.id}.`;
-  }
-  return `From ${base.id} to ${last.id}, three-pointers grew from ${threeFrom} to ${threeTo} of all shots. Over the same span, mid-range shots (between the paint and the three-point line) fell from ${midFrom} to ${midTo}. Shots near the basket (at the rim and in the short paint) still make up ${closeLast} of attempts, compared with ${closeBase} in ${base.id}.`;
+export function formatExploreAriaText(season) {
+  if (!season || !season.shots) return '';
+  const g = season.groups;
+  const parts = [
+    season.id,
+    `${tr(COPY.groups.close)} ${fmtPct(g.close.a / season.shots, 1)}`,
+    `${tr(COPY.groups.mid)} ${fmtPct(g.mid.a / season.shots, 1)}`,
+    `${tr(COPY.groups.three)} ${fmtPct(g.three.a / season.shots, 1)}`,
+  ];
+  return parts.join(', ');
 }

@@ -1,7 +1,10 @@
-// Section 3: Head-to-head player comparison with two independent courts on the same scale.
+// Section 3: Compare two players — same 3-part bar, plus average distance & shots attempted.
 import { createCourt } from './court/index.js';
-import { fmtPct, fmtInt, fmtDist, fmtSeasonRange, isReducedMotion, tr } from './i18n.js';
+import { fmtInt, fmtDist, fmtSeasonRange, isReducedMotion, tr } from './i18n.js';
 import { COPY } from './content.js';
+import { createMixBar } from './mixbar.js';
+
+const PRE_1996_PLAYERS = new Set(['Michael Jordan', "Shaquille O'Neal"]);
 
 function unpackSparse(cellsCount, sparse) {
   const a = new Uint32Array(cellsCount);
@@ -30,8 +33,48 @@ function findPlayerIndex(players, query, fallback) {
   return Math.min(fallback, Math.max(0, players.length - 1));
 }
 
+function renderSideText(side, players) {
+  const p = players[side.playerIdx];
+  side.selectEl.setAttribute('aria-label', tr(side.selectLabel));
+  side.canvasEl.setAttribute('aria-label', `${tr(COPY.duel.canvasLabel)} ${p.name}`);
+
+  const sep = tr({ fr: '\u00A0: ', en: ': ' });
+  side.rangeEl.textContent = `${tr(COPY.duel.seasonsLabel)}${sep}${fmtSeasonRange(p.from, p.to)}`;
+
+  const hasMissingEarlier = p.from === '1996-97' && PRE_1996_PLAYERS.has(p.name);
+  side.noteEl.hidden = !hasMissingEarlier;
+  if (hasMissingEarlier) {
+    side.noteEl.textContent = tr(COPY.duel.missingEarlier);
+  }
+
+  side.mixbar.update(p.groups, p.shots);
+
+  const rows = [
+    { label: tr(COPY.duel.avgDist), val: fmtDist(p.avgDist, 1) },
+    { label: tr(COPY.duel.shots), val: fmtInt(p.shots) },
+  ];
+
+  side.statsEl.textContent = '';
+  for (const r of rows) {
+    const row = document.createElement('div');
+    row.className = 'duel__stat-row';
+
+    const dt = document.createElement('dt');
+    dt.className = 'duel__stat-label';
+    dt.textContent = r.label;
+
+    const dd = document.createElement('dd');
+    dd.className = 'duel__stat-val';
+    dd.textContent = r.val;
+
+    row.append(dt, dd);
+    side.statsEl.appendChild(row);
+  }
+}
+
 export function createDuel({
   cells,
+  close,
   radius,
   players,
   theme,
@@ -40,7 +83,7 @@ export function createDuel({
   els,
 }) {
   if (!players || !players.length) {
-    return { setTheme() {}, refreshLocale() {}, resize() {}, destroy() {} };
+    return { setTheme() {}, refreshLocale() {}, destroy() {} };
   }
 
   const sides = [
@@ -49,6 +92,7 @@ export function createDuel({
       rangeEl: els.rangeLeft,
       noteEl: els.noteLeft,
       canvasEl: els.canvasLeft,
+      mixbar: createMixBar(els.mixbarLeft, { digits: 0 }),
       statsEl: els.statsLeft,
       defaultIdx: findPlayerIndex(players, 'Michael Jordan', 0),
       selectLabel: COPY.duel.selectLeft,
@@ -61,6 +105,7 @@ export function createDuel({
       rangeEl: els.rangeRight,
       noteEl: els.noteRight,
       canvasEl: els.canvasRight,
+      mixbar: createMixBar(els.mixbarRight, { digits: 0 }),
       statsEl: els.statsRight,
       defaultIdx: findPlayerIndex(players, 'Stephen Curry', 1),
       selectLabel: COPY.duel.selectRight,
@@ -70,51 +115,9 @@ export function createDuel({
     },
   ];
 
-  // Ensure two distinct defaults when possible
   if (players.length > 1 && sides[0].defaultIdx === sides[1].defaultIdx) {
     sides[1].defaultIdx = (sides[0].defaultIdx + 1) % players.length;
   }
-
-// Players in the dataset whose NBA career started before 1996-97 (when shot tracking begins).
-const PRE_1996_PLAYERS = new Set(['Michael Jordan', "Shaquille O'Neal"]);
-
-function renderSideText(side, players) {
-  const p = players[side.playerIdx];
-  side.selectEl.setAttribute('aria-label', tr(side.selectLabel));
-  side.canvasEl.setAttribute('aria-label', `${tr(COPY.duel.canvasLabel)} ${p.name}`);
-
-  const sep = tr({ fr: '\u00A0: ', en: ': ' });
-  side.rangeEl.textContent = `${tr(COPY.duel.seasonsLabel)}${sep}${fmtSeasonRange(p.from, p.to)}`;
-  const hasMissingEarlier = p.from === '1996-97' && PRE_1996_PLAYERS.has(p.name);
-  side.noteEl.hidden = !hasMissingEarlier;
-  if (hasMissingEarlier) {
-    side.noteEl.textContent = tr(COPY.duel.missingEarlier);
-  }
-
-  const rows = [
-    { key: 'pct3', val: fmtPct(p.pct3, 1), isThree: true },
-    { key: 'avgDist', val: fmtDist(p.avgDist, 1), isThree: false },
-    { key: 'fg', val: fmtPct(p.fg, 1), isThree: false },
-    { key: 'shots', val: fmtInt(p.shots), isThree: false },
-  ];
-
-  side.statsEl.textContent = '';
-  for (const r of rows) {
-    const row = document.createElement('div');
-    row.className = 'duel__stat-row';
-
-    const dt = document.createElement('dt');
-    dt.className = 'duel__stat-label';
-    dt.textContent = tr(COPY.duel.stats[r.key]);
-
-    const dd = document.createElement('dd');
-    dd.className = r.isThree ? 'duel__stat-val duel__stat-val--three' : 'duel__stat-val';
-    dd.textContent = r.val;
-
-    row.append(dt, dd);
-    side.statsEl.appendChild(row);
-  }
-}
 
   function applyPlayer(side, idx, { instant = false } = {}) {
     side.playerIdx = idx;
@@ -144,10 +147,11 @@ function renderSideText(side, players) {
 
     side.court = createCourt(side.canvasEl, {
       cells,
+      close,
       radius,
       theme,
       colors,
-      interactive: true,
+      interactive: false,
       onHover: (hit) => {
         if (!hit || !side.unpacked) {
           side.court.highlight(null);
@@ -173,7 +177,7 @@ function renderSideText(side, players) {
         });
       },
     });
-    side.court.setInsets({ top: 8, right: 8, bottom: 8, left: 8 });
+    side.court.setInsets({ top: 12, right: 24, bottom: 24, left: 24 });
 
     applyPlayer(side, side.defaultIdx, { instant: true });
 
@@ -187,24 +191,16 @@ function renderSideText(side, players) {
 
   return {
     setTheme(nextTheme, nextColors) {
-      for (const side of sides) {
-        side.court?.setTheme(nextTheme, nextColors);
-      }
+      for (const side of sides) side.court?.setTheme(nextTheme, nextColors);
     },
     refreshLocale() {
       for (const side of sides) {
+        side.mixbar.refreshLocale();
         renderSideText(side, players);
       }
     },
-    resize() {
-      for (const side of sides) {
-        side.court?.resize();
-      }
-    },
     destroy() {
-      for (const side of sides) {
-        side.court?.destroy();
-      }
+      for (const side of sides) side.court?.destroy();
     },
   };
 }
