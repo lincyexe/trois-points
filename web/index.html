@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fr" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>La révolution du 3 points · lincy</title>
+  <meta name="description" content="Trente saisons de tirs NBA sur un demi-terrain en 3D : comment le tir à 3 points a pris le dessus.">
+  <meta id="meta-theme-color" name="theme-color" content="#FFFFFF">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="lincy">
+  <meta property="og:title" content="La révolution du 3 points · lincy">
+  <meta property="og:description" content="Trente saisons de tirs NBA sur un demi-terrain en 3D : comment le tir à 3 points a pris le dessus.">
+  <meta property="og:image" content="./og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:locale" content="fr_FR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="La révolution du 3 points · lincy">
+  <meta name="twitter:description" content="Trente saisons de tirs NBA sur un demi-terrain en 3D : comment le tir à 3 points a pris le dessus.">
+  <meta name="twitter:image" content="./og.png">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+
+  <script src="./js/boot.js"></script>
+  <link rel="stylesheet" href="./fonts/fonts.css">
+  <link rel="stylesheet" href="./css/tokens.css">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/page.css">
+  <script type="module" src="./js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Aller au contenu</a>
+
+  <section class="stage" id="stage" aria-labelledby="stage-title">
+    <canvas class="stage__canvas" id="stage-canvas" role="img" aria-label="Demi-terrain NBA montrant la répartition des tirs pour la saison sélectionnée"></canvas>
+
+    <header class="site-header" id="site-header">
+      <div class="wrap site-header__inner">
+        <a class="brand" href="../" id="brand-link" aria-label="Retour au portfolio de lincy">lincy</a>
+        <div class="header-controls">
+          <a class="header-link mono" id="header-github" href="https://github.com/lincyexe/trois-points" target="_blank" rel="noopener noreferrer" aria-label="Code source sur GitHub">
+            <span data-i18n="header.githubText">GitHub</span>
+            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+              <path d="M3.5 8.5L8.5 3.5M8.5 3.5H4.5M8.5 3.5V7.5" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <div class="lang-toggle" id="lang-group" role="group" aria-label="Langue">
+            <button type="button" class="lang-toggle__btn" data-lang="fr" aria-pressed="true">FR</button>
+            <span class="lang-toggle__sep" aria-hidden="true">/</span>
+            <button type="button" class="lang-toggle__btn" data-lang="en" aria-pressed="false">EN</button>
+          </div>
+          <button type="button" class="theme-toggle" id="theme-toggle" aria-label="Passer au thème sombre">
+            <span class="theme-toggle__dot" aria-hidden="true"></span>
+            <span class="theme-toggle__label" id="theme-label">Noir</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="main" class="stage__hud">
+      <div class="wrap stage__top" id="stage-top">
+        <div class="stage__intro">
+          <h1 id="stage-title" class="stage__title" data-i18n="stage.title">La révolution du 3 points</h1>
+          <p class="stage__sub muted" data-i18n="stage.subtitle">Trente saisons de tirs NBA sur un demi-terrain. La hauteur montre où les joueurs tirent, l’orange indique les tirs à 3 points.</p>
+        </div>
+
+        <div class="stage__readout" aria-live="polite" aria-atomic="true">
+          <p class="stage__pct tnum" id="stage-pct">--</p>
+          <div class="stage__season-block">
+            <p class="stage__season mono" id="stage-season">----</p>
+            <p class="stage__unit muted" data-i18n="stage.shareUnit">des tirs à 3 points</p>
+            <p class="stage__shortline mono" id="stage-shortline" data-visible="false"></p>
+          </div>
+        </div>
+      </div>
+
+      <p class="stage__status mono muted" id="stage-status" role="status" hidden></p>
+
+      <div class="wrap stage__bottom" id="stage-bottom">
+        <div class="stage__controls">
+          <div class="stage__play-group">
+            <button type="button" class="play-btn" id="play-btn" aria-label="Lire les 30 saisons" aria-pressed="false">
+              <svg class="play-btn__icon play-btn__icon--play" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+                <path d="M3 2.2v9.6a.6.6 0 0 0 .92.51l7.9-4.8a.6.6 0 0 0 0-1.02l-7.9-4.8A.6.6 0 0 0 3 2.2Z"/>
+              </svg>
+              <svg class="play-btn__icon play-btn__icon--pause" width="14" height="14" viewBox="0 0 14 14" fill="currentColor" aria-hidden="true">
+                <rect x="2.5" y="2" width="3.2" height="10" rx="0.8"/>
+                <rect x="8.3" y="2" width="3.2" height="10" rx="0.8"/>
+              </svg>
+            </button>
+            <p class="stage__meta mono muted" id="stage-meta"></p>
+          </div>
+
+          <div class="stage__view-wrap">
+            <span class="stage__fallback-note mono muted" id="stage-fallback-note" hidden></span>
+            <div class="segmented" id="view-switch" role="group" aria-label="Angle de vue du terrain">
+              <button type="button" class="segmented__btn" data-view="hero" aria-pressed="true" data-i18n="stage.viewHero">3D</button>
+              <button type="button" class="segmented__btn" data-view="top" aria-pressed="false" data-i18n="stage.viewTop">Dessus</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="timeline" id="timeline">
+          <div class="timeline__hover-tip mono" id="timeline-hover-tip" aria-hidden="true" hidden></div>
+          <div class="timeline__scrubber" id="timeline-scrubber" role="slider" tabindex="0" aria-label="Choisir une saison NBA" aria-valuemin="0" aria-valuemax="29" aria-valuenow="0" aria-valuetext=""></div>
+          <div class="timeline__ticks mono subtle" id="timeline-ticks" aria-hidden="true"></div>
+        </div>
+      </div>
+    </main>
+  </section>
+
+  <section class="sec" id="zones" aria-labelledby="zones-title">
+    <div class="wrap">
+      <div class="sec__head">
+        <h2 id="zones-title" class="sec__title" data-i18n="zones.title">Où sont passés les tirs</h2>
+        <p class="sec__prose muted" id="zones-summary"></p>
+      </div>
+
+      <div class="zchart" id="zones-chart">
+        <div class="zchart__readout mono" id="zones-readout" aria-live="polite"></div>
+        <div class="zchart__stage" id="zones-svg-wrap" role="slider" tabindex="0" aria-label="Part des tirs NBA par zone sur trente saisons" aria-valuemin="0" aria-valuemax="29" aria-valuenow="29" aria-valuetext=""></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="duel" aria-labelledby="duel-title">
+    <div class="wrap">
+      <div class="sec__head">
+        <h2 id="duel-title" class="sec__title" data-i18n="duel.title">Duel</h2>
+        <p class="sec__prose muted" data-i18n="duel.subtitle">Deux joueurs affichés sur le même demi-terrain et la même échelle.</p>
+      </div>
+
+      <div class="duel__grid">
+        <article class="duel__side" id="duel-left">
+          <div class="duel__head">
+            <div class="select-wrap">
+              <select class="duel__select" id="duel-select-left" aria-label="Choisir le premier joueur"></select>
+              <svg class="select-wrap__chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <p class="duel__range mono subtle" id="duel-range-left"></p>
+            <p class="duel__note muted" id="duel-note-left" hidden></p>
+          </div>
+          <div class="duel__court">
+            <canvas class="duel__canvas" id="duel-canvas-left" role="img" aria-label=""></canvas>
+          </div>
+          <dl class="duel__stats" id="duel-stats-left"></dl>
+        </article>
+
+        <article class="duel__side" id="duel-right">
+          <div class="duel__head">
+            <div class="select-wrap">
+              <select class="duel__select" id="duel-select-right" aria-label="Choisir le second joueur"></select>
+              <svg class="select-wrap__chevron" width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
+                <path d="M3.5 5.25L7 8.75L10.5 5.25" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <p class="duel__range mono subtle" id="duel-range-right"></p>
+            <p class="duel__note muted" id="duel-note-right" hidden></p>
+          </div>
+          <div class="duel__court">
+            <canvas class="duel__canvas" id="duel-canvas-right" role="img" aria-label=""></canvas>
+          </div>
+          <dl class="duel__stats" id="duel-stats-right"></dl>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec sec--method" id="method" aria-labelledby="method-title">
+    <div class="wrap">
+      <div class="method__layout">
+        <h2 id="method-title" class="sec__title" data-i18n="method.title">Méthode</h2>
+        <dl class="method__list">
+          <div class="method__item">
+            <dt class="method__term" data-i18n="method.sourceLabel">Source</dt>
+            <dd class="method__desc muted" data-i18n="method.sourceText"></dd>
+          </div>
+          <div class="method__item">
+            <dt class="method__term" data-i18n="method.scaleLabel">Échelle</dt>
+            <dd class="method__desc muted" data-i18n="method.scaleText"></dd>
+          </div>
+          <div class="method__item">
+            <dt class="method__term" data-i18n="method.shortLineLabel">Saison 1996-97</dt>
+            <dd class="method__desc muted" data-i18n="method.shortLineText"></dd>
+          </div>
+          <div class="method__item">
+            <dt class="method__term" data-i18n="method.creditLabel">Projet</dt>
+            <dd class="method__desc muted" data-i18n="method.creditText"></dd>
+          </div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer__inner">
+      <a class="link-line" href="../" data-i18n="method.backPortfolio">Retour au portfolio</a>
+      <a class="link-line mono" href="https://github.com/lincyexe/trois-points" target="_blank" rel="noopener noreferrer" data-i18n="method.viewCode">Voir le code sur GitHub</a>
+    </div>
+  </footer>
+
+  <div class="court-tooltip" id="court-tooltip" role="tooltip" hidden>
+    <div class="court-tooltip__head">
+      <span class="court-tooltip__dot" id="tooltip-dot" aria-hidden="true"></span>
+      <span class="court-tooltip__dist mono" id="tooltip-dist"></span>
+    </div>
+    <dl class="court-tooltip__rows mono">
+      <div class="court-tooltip__row">
+        <dt id="tooltip-label-attempts"></dt>
+        <dd id="tooltip-attempts"></dd>
+      </div>
+      <div class="court-tooltip__row">
+        <dt id="tooltip-label-share"></dt>
+        <dd id="tooltip-share"></dd>
+      </div>
+      <div class="court-tooltip__row">
+        <dt id="tooltip-label-fg"></dt>
+        <dd id="tooltip-fg"></dd>
+      </div>
+    </dl>
+  </div>
+
+  <noscript>
+    <p class="noscript">Ce projet nécessite JavaScript pour afficher les trente saisons de tirs NBA en 3D et les graphiques interactifs.</p>
+  </noscript>
+</body>
+</html>
