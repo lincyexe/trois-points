@@ -36,11 +36,16 @@ Raw `LOC_X` / `LOC_Y` are tenths of a foot. NBA line: 23.75 ft arc, 22 ft in the
     "threesPerTeamGame": 16.8, "avgDist": 11.9,   // avgDist in feet
     "shortLine": true,                 // 1996-97 only, else false
     "zones": { "rim": {"a":n,"m":n}, "paint": .., "mid": .., "corner3": .., "above3": .., "back": .. },
+    "groups": { "rim": n, "paint": n, "mid": n, "three": n },   // attempts, no overlap, add up to shots
     "a": [..], "m": [..], "t": [..]    // per cell: attempts, makes, attempts worth 3. Same order as cells
   }] }
 ```
 Zones come from `SHOT_ZONE_BASIC`: Restricted Area → rim, In The Paint (Non-RA) → paint, Mid-Range → mid,
 Left/Right Corner 3 → corner3, Above the Break 3 → above3, Backcourt → back. They add up to `shots`.
+`groups` holds every 3-pointer in `three`, then only 2-pointers in the others. Use it for shares: in 1996-97 the
+source files the short-line threes under Mid-Range, so `zones` mixes both that season.
+Cells within 4 ft of the hoop share their shots equally (`meta.rimPoolRadius`): before 2010 the NBA logged nearly all
+of them at one point, (0,0). The totals are untouched. The page says so.
 Shots beyond y = 32 stay in the totals but have no cell. Regular season only.
 
 ## `web/data/players.json`
