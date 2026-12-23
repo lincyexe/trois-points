@@ -181,8 +181,8 @@ export const COPY = {
     },
     scaleLabel: { fr: 'Échelle et panier', en: 'Scale and rim' },
     scaleText: {
-      fr: 'La hauteur et la largeur de chaque colonne suivent la racine carrée de sa part de tirs, sur une échelle fixe pour toutes les saisons et tous les joueurs : en vue de dessus, l\u2019aire de l\u2019hexagone montre directement cette part. Les colonnes à moins de 1,2 m du panier se partagent leurs tirs à égalité, car avant 2010 la NBA les enregistrait presque tous sur un seul point.',
-      en: 'Each column\u2019s height and width follow the square root of its share of shots, on one fixed scale across every season and player, so in the top view the hexagon\u2019s area shows that share directly. Columns within 4 ft of the hoop share their shots equally, because before 2010 the NBA logged nearly all of them at one single point.',
+      fr: 'La hauteur de chaque colonne suit la racine carrée de sa part de tirs, sur une échelle fixe pour toutes les saisons et tous les joueurs. Les zones peu utilisées ont aussi des colonnes plus fines : en vue de dessus, l\u2019hexagone grandit avec la part de tirs et atteint sa taille maximale à 0,3 %. Les colonnes à moins de 1,2 m du panier se partagent leurs tirs à égalité, car avant 2010 la NBA les enregistrait presque tous sur un seul point. Les distances moyennes de ces années-là sont donc un peu sous-estimées.',
+      en: 'Each column\u2019s height follows the square root of its share of shots, on one fixed scale across every season and player. Rarely used spots also get thinner columns: in the top view, the hexagon grows with the share of shots and reaches full size at 0.3%. Columns within 4 ft of the hoop share their shots equally, because before 2010 the NBA logged nearly all of them at one single point. Average distances from those years are therefore slightly too low.',
     },
     shortLineLabel: { fr: 'Règles de mesure', en: 'Rule changes' },
     shortLineText: {
