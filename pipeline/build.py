@@ -32,7 +32,7 @@ START_YEAR = 1996
 END_YEAR = 2025
 
 # Grille hexagonale « pointy-top » en pieds (origine = centre du panier).
-HEX_SPACING = 1.6
+HEX_SPACING = 2.4
 HEX_RADIUS = round(HEX_SPACING / math.sqrt(3.0), 4)
 SQRT3 = math.sqrt(3.0)
 X_LIMIT = 25.0
@@ -66,6 +66,9 @@ USECOLS = [
     "LOC_Y",
     "SHOT_MADE_FLAG",
 ]
+
+# Les 3 groupes racontés par la page.
+GROUP_KEYS = ("close", "mid", "three")
 
 # Les 18 joueurs suivis, identifiés par PLAYER_ID (les accents varient selon les saisons).
 PLAYERS: list[tuple[int, str]] = [
@@ -200,16 +203,22 @@ def compute_zones(zone_series: pd.Series, made: np.ndarray) -> dict[str, dict[st
     return zones
 
 
-def compute_groups(zone_series: pd.Series, is_three: np.ndarray) -> dict[str, int]:
-    """Répartit les tirs en 4 groupes sans recouvrement : tous les 3 points, puis les 2 points par zone.
+def group_of(zone_series: pd.Series, is_three: np.ndarray) -> np.ndarray:
+    """Classe chaque tir : three (3 points), close (raquette, panier compris) ou mid (le reste).
 
     En 1996-97 la ligne était plus proche : des tirs à 3 points y sont classés « Mid-Range ».
+    On regarde donc d'abord la valeur du tir, puis sa zone.
     """
-    two = zone_series.map(ZONE_MAP)[is_three == 0]
-    groups = {key: int((two == key).sum()) for key in ("rim", "paint")}
-    groups["mid"] = int(len(two) - groups["rim"] - groups["paint"])
-    groups["three"] = int(is_three.sum())
-    return groups
+    close = zone_series.map(ZONE_MAP).isin(["rim", "paint"]).to_numpy()
+    return np.where(is_three == 1, "three", np.where(close, "close", "mid"))
+
+
+def compute_groups(groups: np.ndarray, made: np.ndarray) -> dict[str, dict[str, int]]:
+    """Compte les tirs tentés (a) et réussis (m) des 3 groupes, sans recouvrement."""
+    return {
+        key: {"a": int((groups == key).sum()), "m": int(made[groups == key].sum())}
+        for key in GROUP_KEYS
+    }
 
 
 def pool_rim(counts: dict[tuple[int, int], list[int]]) -> dict[tuple[int, int], list[int]]:
@@ -272,6 +281,7 @@ def init_player_accumulators() -> dict[int, dict]:
             "threes": 0,
             "dist_sum": 0.0,
             "zones": {key: {"a": 0, "m": 0} for key in ZONE_KEYS},
+            "groups": {key: {"a": 0, "m": 0} for key in GROUP_KEYS},
             "cells": defaultdict(lambda: [0, 0, 0]),
         }
     return acc
@@ -314,12 +324,22 @@ def update_player_accumulators(acc: dict[int, dict], season_id: str, df: pd.Data
             entry["zones"][key]["a"] += season_zones[key]["a"]
             entry["zones"][key]["m"] += season_zones[key]["m"]
 
+        season_groups = compute_groups(group_of(group["SHOT_ZONE_BASIC"], is_three), made)
+        for key in GROUP_KEYS:
+            entry["groups"][key]["a"] += season_groups[key]["a"]
+            entry["groups"][key]["m"] += season_groups[key]["m"]
+
         season_cells = aggregate_cells(x, y, made, is_three)
         for qr, (a_cnt, m_cnt, t_cnt) in season_cells.items():
             cell = entry["cells"][qr]
             cell[0] += a_cnt
             cell[1] += m_cnt
             cell[2] += t_cnt
+
+
+def is_close(x: float, y: float) -> int:
+    """1 si la case est dans la raquette (16 pieds de large, jusqu'à la ligne des lancers francs)."""
+    return int(abs(x) <= 8.0 and y <= 13.75)
 
 
 def clean_coord(value: float) -> float | int:
@@ -391,7 +411,7 @@ def main() -> None:
                 "avgDist": round(float(np.hypot(x, y).mean()), 2),
                 "shortLine": year == 1996,
                 "zones": compute_zones(df["SHOT_ZONE_BASIC"], made),
-                "groups": compute_groups(df["SHOT_ZONE_BASIC"], is_three),
+                "groups": compute_groups(group_of(df["SHOT_ZONE_BASIC"], is_three), made),
             }
         )
 
@@ -421,6 +441,7 @@ def main() -> None:
             "rimPoolRadius": RIM_POOL_RADIUS,
         },
         "cells": cells,
+        "close": [is_close(x, y) for x, y in cells],
         "seasons": raw_seasons,
     }
 
@@ -447,6 +468,7 @@ def main() -> None:
                 "avgDist": round(entry["dist_sum"] / entry["shots"], 2),
                 "fg": round(entry["made"] / entry["shots"], 4),
                 "zones": entry["zones"],
+                "groups": entry["groups"],
                 "c": sparse,
             }
         )

@@ -27,8 +27,9 @@ Raw `LOC_X` / `LOC_Y` are tenths of a foot. NBA line: 23.75 ft arc, 22 ft in the
 
 ## `web/data/seasons.json`
 ```
-{ "meta": { "source": "...", "grid": { "spacing": 1.6, "radius": 0.9238 } },
+{ "meta": { "source": "...", "grid": { "spacing": 2.4, "radius": 1.3856, "rimPoolRadius": 4 } },
   "cells": [[x, y], ...],              // pointy-top hexagon centres, one (0,0) cell, y from -5.25 to 32
+  "close": [0, 1, ...],                // per cell: 1 = in the paint, 0 = outside
   "seasons": [{
     "id": "1996-97", "year": 1997,     // year = end of the season
     "games": 1189, "shots": 188589, "threes": n, "threesMade": n,
@@ -36,14 +37,13 @@ Raw `LOC_X` / `LOC_Y` are tenths of a foot. NBA line: 23.75 ft arc, 22 ft in the
     "threesPerTeamGame": 16.8, "avgDist": 11.9,   // avgDist in feet
     "shortLine": true,                 // 1996-97 only, else false
     "zones": { "rim": {"a":n,"m":n}, "paint": .., "mid": .., "corner3": .., "above3": .., "back": .. },
-    "groups": { "rim": n, "paint": n, "mid": n, "three": n },   // attempts, no overlap, add up to shots
+    "groups": { "close": {"a":n,"m":n}, "mid": .., "three": .. },   // no overlap, add up to shots
     "a": [..], "m": [..], "t": [..]    // per cell: attempts, makes, attempts worth 3. Same order as cells
   }] }
 ```
 Zones come from `SHOT_ZONE_BASIC`: Restricted Area → rim, In The Paint (Non-RA) → paint, Mid-Range → mid,
 Left/Right Corner 3 → corner3, Above the Break 3 → above3, Backcourt → back. They add up to `shots`.
-`groups` holds every 3-pointer in `three`, then only 2-pointers in the others. Use it for shares: in 1996-97 the
-source files the short-line threes under Mid-Range, so `zones` mixes both that season.
+`groups` is what the page tells: `three` = every 3-pointer, `close` = 2-pointers in the paint, `mid` = all other 2-pointers.
 Cells within 4 ft of the hoop share their shots equally (`meta.rimPoolRadius`): before 2010 the NBA logged nearly all
 of them at one point, (0,0). The totals are untouched. The page says so.
 Shots beyond y = 32 stay in the totals but have no cell. Regular season only.
@@ -51,27 +51,35 @@ Shots beyond y = 32 stay in the totals but have no cell. Regular season only.
 ## `web/data/players.json`
 ```
 { "players": [{ "id": 201939, "name": "Stephen Curry", "from": "2009-10", "to": "2025-26",
-    "shots": n, "threes": n, "pct3": x, "avgDist": x, "fg": x, "zones": {..same..},
+    "shots": n, "threes": n, "pct3": x, "avgDist": x, "fg": x, "zones": {..}, "groups": {..same..},
     "c": [[cellIndex, a, m, t], ...] }] }     // sparse, same cells as seasons.json
 ```
+
+## Colours, one meaning each, everywhere on the page
+`three` = orange, `mid` = the strongest neutral (near black on light, near white on dark), `close` = a mid grey.
+A column takes the colour of the kind of shot that is most common there.
 
 ## `web/js/court/index.js`
 ```
 export function createCourt(canvas, {
-  cells, radius,            // from seasons.json
+  cells, close, radius,     // from seasons.json
   theme,                    // 'light' | 'dark'
-  colors,                   // { two, three, line, floor, bg } CSS hex strings
-  interactive = true,       // drag to orbit, slow idle sway
-  onHover                   // ({ index, clientX, clientY } | null) => void
+  colors,                   // { close, mid, three, line, floor, bg } CSS hex strings
+  interactive = false,      // drag to orbit (Explore only). No idle sway anywhere.
+  onHover,                  // ({ index, clientX, clientY } | null) => void
+  onFrame                   // () => void, after each drawn frame: the page moves its labels
 }) → {
-  setData({ a, t, total }, { duration = 700 } = {}),  // dense arrays; heights and colours morph
+  setData({ a, t, total, shortLine }, { duration = 700 } = {}),  // duration 0 = follow a scroll scrub exactly
   setView('hero' | 'top', { duration } = {}),
-  setInsets({ top, right, bottom, left }),            // CSS px covered by UI: keeps the court framed in what is left
+  setFocus(null | ['mid', 'three', ...]),             // fades the other kinds towards the floor colour
+  setColumns(0..1, { duration } = {}),                // 0 = bare court, 1 = full height
+  setInsets({ top, right, bottom, left }),
+  project(x, y, z) → { x, y } | null,                 // feet → CSS px in the canvas
   setTheme(theme, colors), highlight(index | null), resize(), destroy(), supported: boolean
 }
 ```
-- Column height is proportional to `sqrt(a / total)`, on one fixed scale for every season and player, so scenes compare honestly. The page says so.
-- Column colour goes from `two` (grey) to `three` (orange) with `t / a`. Orange means "worth 3 points" and nothing else, everywhere on the page.
+- `hero` is symmetrical: camera on the court's axis, behind midcourt, high enough to read both the floor and the heights. No tilt to one side.
+- Column height is proportional to `sqrt(a / total)`, one fixed scale for every season and player. The page says so.
 - Without WebGL2 (`supported: false`) it draws a static top view in Canvas 2D through the same API.
-- The canvas uses `touch-action: pan-y`: a vertical swipe always scrolls the page.
+- `touch-action: pan-y`: a vertical swipe always scrolls the page.
 - Rendering stops when the canvas is off screen, the tab is hidden, or nothing moves.

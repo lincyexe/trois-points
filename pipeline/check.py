@@ -100,7 +100,7 @@ def main() -> None:
 
     # 1. Vérification des métadonnées et de la grille hexagonale.
     grid = seasons_data.get("meta", {}).get("grid", {})
-    if grid.get("spacing") != 1.6 or grid.get("radius") != 0.9238:
+    if grid.get("spacing") != 2.4 or grid.get("radius") != 1.3856:
         errors.append(f"meta.grid inattendu : {grid}")
 
     cells = seasons_data["cells"]
@@ -111,7 +111,7 @@ def main() -> None:
         errors.append("Aucune cellule (0, 0) trouvée dans cells.")
     else:
         dists = sorted(math.hypot(cx, cy) for cx, cy in cells if not (cx == 0 and cy == 0))
-        if len(dists) < 6 or any(abs(d - 1.6) > 0.01 for d in dists[:6]):
+        if len(dists) < 6 or any(abs(d - 2.4) > 0.01 for d in dists[:6]):
             errors.append(f"Espacement autour de (0, 0) incorrect : {[round(d, 4) for d in dists[:6]]}")
     for idx, (cx, cy) in enumerate(cells):
         if not (-25.0 <= cx <= 25.0 and -5.25 <= cy <= 32.0):
@@ -163,9 +163,11 @@ def main() -> None:
             errors.append(f"{sid} : threesMade ({s['threesMade']}) > threes ({s['threes']})")
 
         check_zones(s["zones"], s["shots"], sid, errors)
-        # Les 4 groupes ne se recouvrent pas : ensemble, ils font tous les tirs.
-        if sum(s["groups"].values()) != s["shots"] or s["groups"]["three"] != s["threes"]:
+        # Les 3 groupes ne se recouvrent pas : ensemble, ils font tous les tirs.
+        if sum(g["a"] for g in s["groups"].values()) != s["shots"] or s["groups"]["three"]["a"] != s["threes"]:
             errors.append(f"{sid} : groupes incohérents ({s['groups']})")
+        if s["groups"]["three"]["m"] != s["threesMade"]:
+            errors.append(f"{sid} : 3 points réussis incohérents")
         check_raw_threes(sid, start_year, s["threes"], s["shots"], errors)
 
         expected_pct3 = s["threes"] / s["shots"]
