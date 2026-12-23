@@ -1,6 +1,6 @@
 # Contract
 
-Static page, bilingual FR/EN, served from a sub-path (`/trois-points/`) of a portfolio with a strict CSP.
+Static page, bilingual FR/EN, served at https://trois-points.pages.dev with a strict CSP (`web/_headers`).
 Every number shown is computed from the data. Nothing is invented.
 
 ## Hard rules

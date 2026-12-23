@@ -1,5 +1,7 @@
 # La révolution du 3 points
 
+**Voir le site : https://trois-points.pages.dev**
+
 30 saisons et 5,9 millions de tirs NBA (1996-97 → 2025-26) sur un demi-terrain en 3D. Une histoire guidée, une idée par écran : les tirs à 3 points passent de 16 % des tirs en 1997-98 à 41,5 % en 2025-26, la mi-distance tombe de 37 % à 10 %, et près du panier presque rien ne change. La raison tient en deux chiffres : en 2025-26, 100 tirs à mi-distance rapportent 83 points, 100 tirs à 3 points en rapportent 108.
 
 Chaque colonne est un endroit du parquet : plus on y tire, plus elle monte. Gris : près du panier. Noir ou blanc : mi-distance. Orange : 3 points.
