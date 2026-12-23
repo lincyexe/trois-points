@@ -1,9 +1,9 @@
 // Rendu WebGL2 : un prisme instancié par case, un plateau, une carte d'ombre.
-import { COURT, HEADROOM, HEIGHT, parseHex, toLinear } from './layout.js';
+import { COURT, HEADROOM, parseHex, toLinear } from './layout.js';
 import * as shaders from './shaders.js';
 
 const SHADOW_SIZE = 1024;
-const LIGHT = normalize([-0.62, 1, 0.42]); // lumière clé : en haut à gauche de la vue hero
+const LIGHT = normalize([-0.62, 1, 0.42]); // lumière unique : au-dessus, à gauche, légèrement de face
 
 function normalize(v) {
   const n = Math.hypot(...v);
@@ -71,7 +71,7 @@ function buildPrism() {
 
 function buildFloor() {
   const x = COURT.halfWidth + COURT.apron;
-  const z0 = COURT.baseline - COURT.apron, z1 = COURT.midcourt + COURT.apron;
+  const z0 = COURT.baseline - COURT.apron, z1 = COURT.front + COURT.apron;
   const y = -COURT.slab;
   const out = [];
   const quad = (a, b, c, d, n) => {
@@ -96,8 +96,8 @@ function buildLightMatrix() {
   const x = COURT.halfWidth + COURT.apron;
   const points = [];
   for (const px of [-x, x]) {
-    for (const pz of [COURT.baseline - COURT.apron, COURT.midcourt + COURT.apron]) {
-      points.push([px, 0, pz], [px * 0.95, 14, pz]);
+    for (const pz of [COURT.baseline - COURT.apron, COURT.front + COURT.apron]) {
+      points.push([px, 0, pz], [px, 10, pz]);
     }
   }
   for (const px of [-5, 5]) points.push([px, HEADROOM, -5], [px, HEADROOM, 5]);
@@ -112,7 +112,7 @@ function buildLightMatrix() {
   return m;
 }
 
-export function createRenderer(gl, { cells, radius, grid, state }) {
+export function createRenderer(gl, { cells, close, radius, grid, state }) {
   const texels = new Float32Array(grid.width * grid.height * 2);
   const lightMatrix = buildLightMatrix();
   const palette = {};
@@ -148,6 +148,11 @@ export function createRenderer(gl, { cells, radius, grid, state }) {
     gl.enableVertexAttribArray(3);
     gl.vertexAttribIPointer(3, 2, gl.INT, 8, 0);
     gl.vertexAttribDivisor(3, 1);
+
+    buffer(Int32Array.from(close));
+    gl.enableVertexAttribArray(4);
+    gl.vertexAttribIPointer(4, 1, gl.INT, 4, 0);
+    gl.vertexAttribDivisor(4, 1);
 
     floorArray = gl.createVertexArray();
     gl.bindVertexArray(floorArray);
@@ -200,19 +205,18 @@ export function createRenderer(gl, { cells, radius, grid, state }) {
   }
 
   function setColors(theme, colors) {
-    for (const key of ['two', 'three', 'line', 'floor', 'bg']) palette[key] = parseHex(colors[key]).map(toLinear);
+    for (const key of ['close', 'mid', 'three', 'line', 'floor', 'bg']) palette[key] = parseHex(colors[key]).map(toLinear);
     palette.clear = parseHex(colors.bg);
     palette.ambient = theme === 'dark' ? 0.42 : 0.62;
   }
 
-  // `state` : hauteurs et couleurs animées ; `view` : matrice, taille, réglages.
+  // `state` : parts visibles, types et focus ; `view` : matrice, taille, réglages.
   function draw(view, dirty) {
-    const { heights, ratios } = state;
-    const flat = HEIGHT * (1 - 0.97 * view.top);
+    const { shares, kinds } = state;
     if (dirty) {
       for (let i = 0; i < cells.length; i++) {
-        texels[grid.slots[i] * 2] = heights[i];
-        texels[grid.slots[i] * 2 + 1] = ratios[i];
+        texels[grid.slots[i] * 2] = shares[i];
+        texels[grid.slots[i] * 2 + 1] = kinds[i];
       }
       gl.activeTexture(gl.TEXTURE0);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, grid.width, grid.height, gl.RG, gl.FLOAT, texels);
@@ -223,7 +227,7 @@ export function createRenderer(gl, { cells, radius, grid, state }) {
       gl.enable(gl.POLYGON_OFFSET_FILL);
       gl.polygonOffset(1.5, 2);
       gl.useProgram(shadows.program);
-      gl.uniform1f(shadows.at.uHeight, flat);
+      gl.uniform1f(shadows.at.uHeight, view.scale);
       gl.uniform1f(shadows.at.uTop, view.top);
       gl.bindVertexArray(columnArray);
       gl.drawArraysInstanced(gl.TRIANGLES, 0, vertexCount, cells.length);
@@ -239,15 +243,17 @@ export function createRenderer(gl, { cells, radius, grid, state }) {
       const { at } = pass;
       gl.useProgram(pass.program);
       gl.uniformMatrix4fv(at.uMatrix, false, view.matrix);
-      gl.uniform1f(at.uHeight, flat);
+      gl.uniform1f(at.uHeight, view.scale);
       gl.uniform1f(at.uTop, view.top);
       gl.uniform1f(at.uShort, view.short);
       gl.uniform1f(at.uAmbient, palette.ambient);
       gl.uniform3fv(at.uLine, palette.line);
       gl.uniform3fv(at.uFloor, palette.floor);
       if (pass === columns) {
-        gl.uniform3fv(at.uTwo, palette.two);
+        gl.uniform3fv(at.uClose, palette.close);
+        gl.uniform3fv(at.uMid, palette.mid);
         gl.uniform3fv(at.uThree, palette.three);
+        gl.uniform3fv(at.uFocus, state.focus);
         gl.uniform1i(at.uHighlight, view.highlight);
         gl.bindVertexArray(columnArray);
         gl.drawArraysInstanced(gl.TRIANGLES, 0, vertexCount, cells.length);

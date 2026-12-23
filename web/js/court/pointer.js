@@ -1,13 +1,12 @@
-// Souris, stylet et doigt. Glisser à l'horizontale tourne autour du terrain ;
+// Souris, stylet et doigt. Glisser à l'horizontale tourne autour du terrain (si
+// `onOrbit` est fourni) ;
 // un tap ou un survol désigne une colonne ; le défilement vertical reste au navigateur.
 const TAP_SLOP = 6;
 
-export function attachPointer(canvas, { onPoint, onLeave, onOrbit, onDrag }) {
+export function attachPointer(canvas, { onPoint, onLeave, onOrbit }) {
   const drag = { id: null, x: 0, startX: 0, startY: 0, moved: false };
   const listeners = new AbortController();
   const on = (type, handler) => canvas.addEventListener(type, handler, { signal: listeners.signal });
-
-  canvas.style.touchAction = 'pan-y';
 
   on('pointerdown', (e) => {
     if (e.button !== 0 || drag.id !== null) return;
@@ -23,8 +22,10 @@ export function attachPointer(canvas, { onPoint, onLeave, onOrbit, onDrag }) {
       if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < TAP_SLOP) return;
       drag.moved = true;
       drag.x = e.clientX;
-      if (onOrbit) canvas.setPointerCapture(e.pointerId);
-      onDrag(true);
+      if (onOrbit) {
+        canvas.setPointerCapture(e.pointerId);
+        canvas.style.cursor = 'grabbing';
+      }
       onLeave();
     }
     onOrbit?.(e.clientX - drag.x);
@@ -34,7 +35,7 @@ export function attachPointer(canvas, { onPoint, onLeave, onOrbit, onDrag }) {
   const release = (e, picked) => {
     if (e.pointerId !== drag.id) return;
     drag.id = null;
-    if (drag.moved) onDrag(false);
+    if (drag.moved) canvas.style.cursor = '';
     else if (picked) onPoint(e.clientX, e.clientY);
   };
   on('pointerup', (e) => release(e, true));

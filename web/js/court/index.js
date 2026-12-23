@@ -2,108 +2,111 @@
 // API décrite dans docs/CONTRACT.md. WebGL2 écrit à la main, aucune dépendance.
 import { createCamera } from './camera.js';
 import { createFlatRenderer } from './fallback.js';
-import { HEIGHT, buildGrid } from './layout.js';
+import { FADED, HEIGHT, buildGrid, visibleShare } from './layout.js';
 import { pickColumn } from './picking.js';
 import { attachPointer } from './pointer.js';
 import { createRenderer } from './renderer.js';
 import { Springs } from './springs.js';
 
 const MAX_DPR = 2;
-const ORBIT_LIMIT = 34; // degrés de part et d'autre
-const SWAY = { angle: 2.2, period: 26, interval: 32 }; // balancement au repos, à 30 images/s
+const ORBIT_LIMIT = 34;  // degrés de part et d'autre de l'axe
+const KIND_BLEND = 220;  // ms, quand une case change de type de tir
+const FOCUS_BLEND = 450;
+const KINDS = ['close', 'mid', 'three'];
 
-export function createCourt(canvas, { cells, radius, theme, colors, interactive = true, onHover }) {
+export function createCourt(canvas, {
+  cells, close, radius, theme, colors, interactive = false, onHover, onFrame,
+}) {
   const count = cells.length;
-  const heights = new Springs(count);
-  const ratios = new Springs(count);
-  const state = { heights: heights.value, ratios: ratios.value };
-  const top = new Springs(1, 900);
-  const orbit = new Springs(1, 260);
-  const insets = new Springs(4, 450);
+  const heights = new Springs(count); // racine de la part des tirs
+  const kinds = new Springs(count);   // 0 = tir à 2 points, 1 = tir à 3 points
+  const columns = new Springs(1);
+  const top = new Springs(1);
+  const focus = new Springs(3);
+  const orbit = new Springs(1);
+  const insets = new Springs(4);
   const short = new Springs(1);
-  const springs = [heights, ratios, top, orbit, insets, short];
+  const springs = [heights, kinds, columns, top, focus, orbit, insets, short];
+  for (const s of [columns, focus]) {
+    s.target.fill(1);
+    s.snap();
+  }
 
-  const view = { matrix: null, width: 1, height: 1, top: 0, short: 0, highlight: -1 };
+  // Ce que lisent les deux moteurs de rendu.
+  const state = { shares: new Float32Array(count), kinds: kinds.value, focus: focus.value };
+  const view = { matrix: null, width: 0, height: 0, top: 0, short: 0, scale: HEIGHT, highlight: -1 };
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'high-performance' });
   const supported = Boolean(gl);
   const camera = supported ? createCamera() : null;
   const renderer = supported
-    ? createRenderer(gl, { cells, radius, state, grid: buildGrid(cells, radius) })
-    : createFlatRenderer(canvas, { cells, radius, state });
+    ? createRenderer(gl, { cells, close, radius, state, grid: buildGrid(cells, radius) })
+    : createFlatRenderer(canvas, { cells, close, radius, state });
   renderer.setColors(theme, colors);
 
   let request = 0, last = 0;
-  let stale = true;      // une image doit être dessinée
   let reshaped = true;   // les colonnes ont bougé : texture et ombres à refaire
-  let framed = false;    // premiers réglages appliqués sans animation
+  let framed = false;    // une première image existe : les cadrages suivants s'animent
   let onScreen = true, lost = false, destroyed = false;
-  let swayPhase = 0, swaySpeed = 0;
-  let dragging = false, pinned = -1, hovered = -1;
+  let pinned = -1, hovered = -1;
   let pointer = null;    // dernière position dans le canvas, pour suivre une colonne qui bouge
 
   const time = (duration) => (calm.matches || !supported ? 0 : duration);
-  const visible = () => onScreen && !document.hidden && !lost && !destroyed;
-  const swaying = () => supported && interactive && !calm.matches && top.target[0] === 0;
+  const visible = () => onScreen && !document.hidden && !lost && !destroyed && view.width > 0;
 
-  function wake() {
-    if (!request && visible()) request = requestAnimationFrame(frame);
-  }
   function invalidate() {
-    stale = true;
-    wake();
+    if (!request && visible()) request = requestAnimationFrame(frame);
   }
 
   function frame(now) {
     request = 0;
     if (!visible()) return;
-    const elapsed = last ? now - last : 16;
-    const moving = springs.some((s) => s.moving);
-    // Seul le balancement tourne : la moitié des images suffit.
-    if (!moving && !stale && elapsed < SWAY.interval - 4) return wake();
+    const dt = Math.min(last ? now - last : 16, 50) / 1000;
     last = now;
-    const dt = Math.min(elapsed, 50) / 1000;
-
-    const columnsMove = heights.step(dt) | ratios.step(dt) | top.step(dt);
-    orbit.step(dt);
-    insets.step(dt);
-    short.step(dt);
-    reshaped = reshaped || Boolean(columnsMove);
-
-    // Le balancement ralentit quand on vise ou qu'on tourne, sans jamais sauter.
-    const wanted = swaying() && !dragging && hovered < 0 ? 1 : 0;
-    swaySpeed += (wanted - swaySpeed) * Math.min(dt * 2, 1);
-    if (swaySpeed < 0.01 && !wanted) swaySpeed = 0;
-    swayPhase += swaySpeed * dt * 2 * Math.PI / SWAY.period;
-
+    const shaped = heights.step(dt) | kinds.step(dt) | columns.step(dt) | top.step(dt);
+    for (const s of [focus, orbit, insets, short]) s.step(dt);
+    if (shaped) reshaped = true;
     render();
-    if (columnsMove && pointer) hover();
-    if (springs.some((s) => s.moving) || swaySpeed > 0 || wanted) wake();
+    if (shaped && pointer) hover();
+    if (springs.some((s) => s.moving)) invalidate();
     else last = 0;
   }
 
   function render() {
-    view.top = top.value[0];
+    if (reshaped) {
+      for (let i = 0; i < count; i++) state.shares[i] = visibleShare(heights.value[i]) * columns.value[0];
+    }
     view.short = short.value[0];
     view.highlight = pinned >= 0 ? pinned : hovered;
+    aim();
+    renderer.draw(view, reshaped);
+    reshaped = false;
+    framed = true;
+    onFrame?.();
+  }
+
+  // Cadrage à l'instant présent. Peu coûteux : project() et le survol le refont
+  // au besoin, donc ils ne dépendent pas d'une image déjà dessinée.
+  function aim() {
+    view.top = top.value[0];
+    view.scale = HEIGHT * flatness();
     if (supported) {
-      const sway = calm.matches ? 0 : Math.sin(swayPhase) * SWAY.angle;
-      camera.update(view.width, view.height, insets.value, view.top, orbit.value[0] + sway);
+      camera.update(view.width, view.height, insets.value, view.top, orbit.value[0]);
       view.matrix = camera.matrix;
     } else {
       renderer.frame(view.width, view.height, insets.value);
     }
-    renderer.draw(view, reshaped);
-    stale = reshaped = false;
-    framed = true;
   }
+  // Vues de dessus, les colonnes s'écrasent : leur sommet ne déborde plus de leur case.
+  const flatness = () => 1 - 0.97 * top.value[0];
 
   const ray = new Float32Array(3);
   function pick(x, y) {
+    aim();
     if (!supported) return renderer.pick(x, y);
     camera.ray(x / view.width * 2 - 1, 1 - y / view.height * 2, ray);
-    return pickColumn(cells, radius, heights.value, HEIGHT * (1 - 0.97 * top.value[0]), camera.origin, ray);
+    return pickColumn(cells, radius, state.shares, view.scale, camera.origin, ray);
   }
 
   function point(clientX, clientY) {
@@ -133,30 +136,27 @@ export function createCourt(canvas, { cells, radius, theme, colors, interactive 
     invalidate();
   }
 
-  const detachPointer = attachPointer(canvas, {
+  canvas.style.touchAction = 'pan-y';
+  const orbits = interactive && supported;
+  const detachPointer = orbits || onHover ? attachPointer(canvas, {
     onPoint: point,
     onLeave: leave,
-    onDrag(active) {
-      dragging = active;
-      canvas.style.cursor = active && interactive ? 'grabbing' : '';
-      wake();
-    },
-    onOrbit: interactive && supported ? (dx) => {
+    onOrbit: orbits ? (dx) => {
       const next = orbit.target[0] - dx * 0.22;
       orbit.target[0] = Math.max(-ORBIT_LIMIT, Math.min(ORBIT_LIMIT, next));
       orbit.start(time(260));
-      wake();
+      invalidate();
     } : null,
-  });
+  }) : null;
 
   function resize() {
     if (destroyed) return;
     const box = canvas.getBoundingClientRect();
+    view.width = box.width;
+    view.height = box.height;
     if (!box.width || !box.height) return;
     const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
     const width = Math.round(box.width * dpr), height = Math.round(box.height * dpr);
-    view.width = box.width;
-    view.height = box.height;
     if (canvas.width !== width || canvas.height !== height) {
       canvas.width = width;
       canvas.height = height;
@@ -168,12 +168,11 @@ export function createCourt(canvas, { cells, radius, theme, colors, interactive 
 
   const listeners = new AbortController();
   const { signal } = listeners;
-  const onVisible = () => {
+  const resume = () => {
     last = 0;
     invalidate();
   };
-  document.addEventListener('visibilitychange', onVisible, { signal });
-  calm.addEventListener('change', onVisible, { signal });
+  document.addEventListener('visibilitychange', resume, { signal });
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
     lost = true;
@@ -182,50 +181,75 @@ export function createCourt(canvas, { cells, radius, theme, colors, interactive 
     renderer.build();
     lost = false;
     reshaped = true;
-    onVisible();
+    resume();
   }, { signal });
   const watcher = new IntersectionObserver((entries) => {
     onScreen = entries[entries.length - 1].isIntersecting;
-    if (onScreen) onVisible();
+    resume();
   });
   watcher.observe(canvas);
   const sizer = new ResizeObserver(resize);
   sizer.observe(canvas);
   resize();
 
+  // Lance les ressorts puis demande une image. Avec une durée nulle, la valeur
+  // est exacte dès l'image suivante : le défilement pilote la scène sans retard.
+  function animate(targets, duration) {
+    for (const s of targets) s.start(time(duration));
+    reshaped = true;
+    invalidate();
+  }
+
   return {
     supported,
 
-    // `shortLine` (facultatif) déplace la ligne à 22 pieds, pour 1996-97.
     setData({ a, t, total, shortLine = false }, { duration = 700 } = {}) {
       for (let i = 0; i < count; i++) {
         heights.target[i] = total > 0 ? Math.sqrt(a[i] / total) : 0;
-        if (a[i] > 0) {
-          ratios.target[i] = t[i] / a[i];
-          // Une colonne qui sort du sol naît avec sa couleur.
-          if (heights.value[i] < 1e-3) {
-            ratios.value[i] = ratios.target[i];
-            ratios.velocity[i] = 0;
-          }
+        if (a[i] > 0) kinds.target[i] = t[i] / a[i] > 0.5 ? 1 : 0;
+        // Une colonne qui sort du sol naît avec sa couleur.
+        if (state.shares[i] === 0) {
+          kinds.value[i] = kinds.target[i];
+          kinds.velocity[i] = 0;
         }
       }
       short.target[0] = shortLine ? 1 : 0;
-      for (const s of [heights, ratios, short]) s.start(time(duration));
-      reshaped = true;
-      invalidate();
+      kinds.start(time(KIND_BLEND));
+      animate([heights, short], duration);
     },
 
     setView(name, { duration = 900 } = {}) {
       top.target[0] = name === 'top' ? 1 : 0;
-      top.start(time(duration));
-      reshaped = true;
+      animate([top], duration);
+    },
+
+    // `null` : tout est net. Sinon, seuls les types cités gardent leur couleur.
+    setFocus(names) {
+      KINDS.forEach((kind, i) => {
+        focus.target[i] = !names || names.includes(kind) ? 1 : FADED;
+      });
+      focus.start(framed ? time(FOCUS_BLEND) : 0);
       invalidate();
+    },
+
+    setColumns(amount, { duration = 700 } = {}) {
+      columns.target[0] = Math.min(Math.max(amount, 0), 1);
+      animate([columns], duration);
     },
 
     setInsets({ top: t = 0, right = 0, bottom = 0, left = 0 }) {
       insets.target.set([t, right, bottom, left]);
       insets.start(framed ? time(450) : 0);
       invalidate();
+    },
+
+    // x, y au sol et z en hauteur, en pieds. De dessus, z s'écrase comme les colonnes.
+    project(x, y, z = 0) {
+      if (!view.width || !view.height || destroyed) return null;
+      aim();
+      if (!supported) return renderer.project(x, y);
+      const p = camera.project(x, z * flatness(), y);
+      return p && { x: (p.x + 1) / 2 * view.width, y: (1 - p.y) / 2 * view.height };
     },
 
     setTheme(nextTheme, nextColors) {
@@ -246,7 +270,7 @@ export function createCourt(canvas, { cells, radius, theme, colors, interactive 
       watcher.disconnect();
       sizer.disconnect();
       listeners.abort();
-      detachPointer();
+      detachPointer?.();
       renderer.destroy();
     },
   };

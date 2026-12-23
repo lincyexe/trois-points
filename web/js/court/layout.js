@@ -4,25 +4,36 @@
 export const COURT = {
   halfWidth: 25,
   baseline: -5.25,
-  midcourt: 41.75,
+  front: 32, // la maquette est coupée ici : plus loin, presque personne ne tire
   arc: 23.75,
   shortArc: 22, // ligne unique de 1996-97
   corner: 22,
   freeThrow: 13.75,
   laneHalf: 8,
-  apron: 1.6,
-  slab: 0.9,
+  apron: 1.4,
+  slab: 0.8,
 };
 
 // Échelle unique, toutes saisons et tous joueurs : hauteur = HEIGHT * sqrt(a / total).
-export const HEIGHT = 110;
+export const HEIGHT = 84;
 
-// Hauteur gardée dans le cadre : la plus haute case des données fait 2,8 % des tirs.
-export const HEADROOM = 19;
+// Hauteur gardée dans le cadre : la plus haute case (Shaquille O'Neal) fait 7,5 % des tirs.
+export const HEADROOM = 0.275 * HEIGHT;
 
-// Vue de dessus : l'aire de l'hexagone est proportionnelle à la part des tirs,
-// et la case est pleine à partir de FULL² (0,3 % des tirs).
-export const FULL = 0.055;
+// Une case qui pèse moins d'un tir sur mille n'est pas dessinée.
+const HIDDEN = Math.sqrt(0.001);
+const RISE = 0.9; // elle sort du sol juste avant le seuil, au lieu d'apparaître d'un coup
+
+export function visibleShare(s) {
+  const k = Math.min(Math.max((s / HIDDEN - RISE) / (1 - RISE), 0), 1);
+  return s * k * k * (3 - 2 * k);
+}
+
+// Vue de dessus : l'aire de l'hexagone suit la part des tirs, case pleine à FULL².
+export const FULL = 0.085;
+
+// Reste de couleur d'un type de tir mis en retrait par setFocus.
+export const FADED = 0.1;
 
 // Range les cellules dans une petite grille (lignes impaires décalées d'une
 // demi-case) : la carte graphique y lit la hauteur d'une case et de ses voisines.

@@ -1,13 +1,13 @@
 // Survol : intersection d'un rayon avec les prismes hexagonaux, sur le CPU.
-// 900 cases, trois paires de faces chacune : quelques microsecondes.
+// Trois paires de faces par case : quelques microsecondes pour tout le terrain.
 const AXES = [0, 60, 120].map((deg) => [Math.cos(deg * Math.PI / 180), Math.sin(deg * Math.PI / 180)]);
 
-export function pickColumn(cells, radius, heights, scale, origin, dir) {
+export function pickColumn(cells, radius, shares, scale, origin, dir) {
   const apothem = radius * Math.sqrt(3) / 2;
   let best = -1;
   let bestT = Infinity;
   for (let i = 0; i < cells.length; i++) {
-    const top = heights[i] * scale;
+    const top = shares[i] * scale;
     if (top <= 0) continue;
     let enter = (top - origin[1]) / dir[1];
     let leave = -origin[1] / dir[1];
